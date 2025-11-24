@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>video to audio converter</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        body {
+            font-family: 'Quicksand', sans-serif;
+            background-color: #FEFCE8; /* light yellow-50 */
+        }
+        .accent-text {
+            color: #A16207; /* yellow-700 */
+        }
+        .accent-bg {
+            background-color: #EAB308; /* yellow-500 */
+        }
+        .accent-bg-hover:hover {
+            background-color: #CA8A04; /* yellow-600 */
+        }
+        .accent-border {
+            border-color: #EAB308;
+        }
+        /* custom scrollbar for aesthetics */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #FEFCE8;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #FDE047;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #EAB308;
+        }
+        @keyframes shimmer {
+            100% {
+                transform: translateX(100%) skewX(12deg);
+            }
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col items-center justify-center p-4 lowercase text-stone-700">
+
+    <!-- main container -->
+    <div class="w-full max-w-lg bg-white rounded-3xl shadow-xl overflow-hidden border-2 border-yellow-100">
+        
+        <!-- header -->
+        <div class="bg-yellow-100 p-8 text-center">
+            <div class="mx-auto bg-white w-16 h-16 rounded-full flex items-center justify-center mb-4 shadow-sm">
+                <i data-lucide="music" class="w-8 h-8 text-yellow-600"></i>
+            </div>
+            <h1 class="text-2xl font-bold accent-text mb-2">video to audio</h1>
+            <p class="text-stone-500 font-medium">extract sound from clips & iphone videos</p>
+        </div>
+
+        <!-- content -->
+        <div class="p-8 space-y-6">
+
+            <!-- upload area -->
+            <div id="drop-zone" class="border-3 border-dashed border-yellow-200 rounded-2xl p-8 text-center transition-all duration-300 hover:border-yellow-400 hover:bg-yellow-50 cursor-pointer group relative">
+                <!-- added .mov and .quicktime specific acceptance for iphone -->
+                <input type="file" id="file-input" accept="video/*,.mov,.mp4,.m4v,video/quicktime" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer">
+                
+                <div id="upload-prompt" class="space-y-3 pointer-events-none">
+                    <div class="mx-auto w-12 h-12 bg-yellow-100 rounded-full flex items-center justify-center group-hover:scale-110 transition-transform">
+                        <i data-lucide="upload-cloud" class="w-6 h-6 text-yellow-600"></i>
+                    </div>
+                    <p class="font-semibold text-stone-600">drop video here or click to browse</p>
+                    <p class="text-xs text-stone-400">supports mp4, mov (iphone), webm</p>
+                </div>
+
+                <!-- file selected state -->
+                <div id="file-info" class="hidden space-y-2 pointer-events-none">
+                    <i data-lucide="file-video" class="w-8 h-8 text-yellow-600 mx-auto"></i>
+                    <p id="filename" class="font-bold text-stone-700 truncate px-4"></p>
+                    <p class="text-xs text-yellow-600 font-bold cursor-pointer hover:underline relative z-10" onclick="resetApp(event)">change file</p>
+                </div>
+            </div>
+
+            <!-- error message -->
+            <div id="error-msg" class="hidden bg-red-50 text-red-500 p-3 rounded-xl text-center text-sm border border-red-100 flex items-center justify-center gap-2">
+                <i data-lucide="alert-circle" class="w-4 h-4"></i>
+                <span>oops, something went wrong. try another file.</span>
+            </div>
+
+            <!-- progress area -->
+            <div id="progress-area" class="hidden space-y-2">
+                <div class="flex justify-between text-xs font-bold text-yellow-700">
+                    <span id="status-text">extracting audio...</span>
+                    <span id="percentage">0%</span>
+                </div>
+                <div class="w-full bg-yellow-100 rounded-full h-3 overflow-hidden">
+                    <div id="progress-bar" class="bg-yellow-500 h-full rounded-full w-0 transition-all duration-300 relative overflow-hidden">
+                        <div class="absolute inset-0 bg-white/30 w-full h-full animate-[shimmer_1s_infinite] skew-x-12 translate-x-[-100%]"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- result area -->
+            <div id="result-area" class="hidden space-y-4 animate-fade-in">
+                <div class="bg-yellow-50 rounded-xl p-4 border border-yellow-100">
+                    <audio id="audio-player" controls class="w-full accent-yellow-500"></audio>
+                </div>
+
+                <a id="download-btn" href="#" download class="block w-full accent-bg text-white font-bold py-4 rounded-xl text-center shadow-md hover:bg-yellow-600 transition-colors flex items-center justify-center gap-2">
+                    <i data-lucide="download" class="w-5 h-5"></i>
+                    <span>download .wav file</span>
+                </a>
+            </div>
+
+            <!-- action button (initial) -->
+            <button id="convert-btn" disabled class="w-full bg-stone-200 text-stone-400 font-bold py-4 rounded-xl cursor-not-allowed transition-colors flex items-center justify-center gap-2">
+                <span>extract audio</span>
+                <i data-lucide="arrow-right" class="w-4 h-4"></i>
+            </button>
+
+        </div>
+
+        <!-- footer -->
+        <div class="bg-stone-50 py-3 text-center border-t border-stone-100">
+            <p class="text-xs text-stone-400">tool by <span class="font-bold text-yellow-600">b&b mobile</span></p>
+        </div>
+    </div>
+
+    <script>
+        // initialize icons safely
+        if (typeof lucide !== 'undefined') {
+            lucide.createIcons();
+        } else {
+            window.addEventListener('load', () => {
+                if (typeof lucide !== 'undefined') lucide.createIcons();
+            });
+        }
+
+        // dom elements
+        const fileInput = document.getElementById('file-input');
+        const uploadPrompt = document.getElementById('upload-prompt');
+        const fileInfo = document.getElementById('file-info');
+        const filenameDisplay = document.getElementById('filename');
+        const convertBtn = document.getElementById('convert-btn');
+        const progressArea = document.getElementById('progress-area');
+        const progressBar = document.getElementById('progress-bar');
+        const percentage = document.getElementById('percentage');
+        const statusText = document.getElementById('status-text');
+        const resultArea = document.getElementById('result-area');
+        const audioPlayer = document.getElementById('audio-player');
+        const downloadBtn = document.getElementById('download-btn');
+        const errorMsg = document.getElementById('error-msg');
+        const dropZone = document.getElementById('drop-zone');
+
+        let currentFile = null;
+        let audioContext = null;
+
+        // styling for drag and drop
+        fileInput.addEventListener('dragenter', () => dropZone.classList.add('border-yellow-500', 'bg-yellow-50'));
+        fileInput.addEventListener('dragleave', () => dropZone.classList.remove('border-yellow-500', 'bg-yellow-50'));
+        fileInput.addEventListener('drop', () => dropZone.classList.remove('border-yellow-500', 'bg-yellow-50'));
+
+        // file selection handler
+        fileInput.addEventListener('change', (e) => {
+            if (e.target.files.length > 0) {
+                handleFile(e.target.files[0]);
+            }
+        });
+
+        function handleFile(file) {
+            // expanded check to allow .mov/quicktime types
+            // iphone mov files often show up as video/quicktime or have no type but correct extension
+            const validTypes = ['video/mp4', 'video/webm', 'video/quicktime', 'video/x-m4v'];
+            const isVideoType = file.type.startsWith('video/');
+            const isMovExtension = file.name.toLowerCase().endsWith('.mov');
+            
+            if (!isVideoType && !validTypes.includes(file.type) && !isMovExtension) {
+                showError('please select a valid video file (mp4, mov).');
+                return;
+            }
+
+            currentFile = file;
+            filenameDisplay.textContent = file.name;
+            
+            // ui update
+            uploadPrompt.classList.add('hidden');
+            fileInfo.classList.remove('hidden');
+            errorMsg.classList.add('hidden');
+            resultArea.classList.add('hidden');
+            progressArea.classList.add('hidden');
+            convertBtn.classList.remove('hidden');
+            
+            // enable button
+            convertBtn.disabled = false;
+            convertBtn.classList.remove('bg-stone-200', 'text-stone-400', 'cursor-not-allowed');
+            convertBtn.classList.add('accent-bg', 'text-white', 'accent-bg-hover', 'shadow-md');
+        }
+
+        // reset function
+        window.resetApp = (e) => {
+            if(e) e.preventDefault();
+            fileInput.value = '';
+            currentFile = null;
+            
+            uploadPrompt.classList.remove('hidden');
+            fileInfo.classList.add('hidden');
+            progressArea.classList.add('hidden');
+            resultArea.classList.add('hidden');
+            convertBtn.classList.remove('hidden');
+            errorMsg.classList.add('hidden');
+            
+            convertBtn.disabled = true;
+            convertBtn.classList.add('bg-stone-200', 'text-stone-400', 'cursor-not-allowed');
+            convertBtn.classList.remove('accent-bg', 'text-white', 'accent-bg-hover', 'shadow-md');
+        };
+
+        // conversion logic
+        convertBtn.addEventListener('click', async () => {
+            if (!currentFile) return;
+
+            convertBtn.classList.add('hidden');
+            progressArea.classList.remove('hidden');
+            errorMsg.classList.add('hidden');
+
+            try {
+                // step 1: read file
+                updateProgress(10, 'reading video file...');
+                const arrayBuffer = await readFileAsArrayBuffer(currentFile);
+
+                // step 2: decode audio
+                // audioContext.decodeAudioData is powerful and usually supports whatever the browser supports
+                // including aac audio inside mov containers
+                updateProgress(30, 'analyzing audio stream...');
+                audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                
+                // increasing the sample rate for better quality if needed, defaulting to system default
+                const audioBuffer = await audioContext.decodeAudioData(arrayBuffer);
+
+                // step 3: convert to wav
+                updateProgress(70, 'rendering high quality wav...');
+                // small delay to let ui update
+                await new Promise(r => setTimeout(r, 100));
+                
+                const wavBlob = bufferToWave(audioBuffer, audioBuffer.length);
+                const audioUrl = URL.createObjectURL(wavBlob);
+
+                // step 4: finish
+                updateProgress(100, 'ready!');
+                
+                audioPlayer.src = audioUrl;
+                downloadBtn.href = audioUrl;
+                // create a safe filename
+                const safeName = currentFile.name.split('.')[0].replace(/[^a-z0-9]/gi, '_').toLowerCase();
+                downloadBtn.download = `${safeName}_extracted.wav`;
+                
+                setTimeout(() => {
+                    progressArea.classList.add('hidden');
+                    resultArea.classList.remove('hidden');
+                }, 500);
+
+            } catch (err) {
+                console.error(err);
+                progressArea.classList.add('hidden');
+                convertBtn.classList.remove('hidden');
+                // specific iphone error message guidance
+                showError('could not decode audio. if this is a new iphone video, try saving it to "files" first.');
+            }
+        });
+
+        function updateProgress(percent, text) {
+            progressBar.style.width = `${percent}%`;
+            percentage.textContent = `${percent}%`;
+            statusText.textContent = text;
+        }
+
+        function showError(msg) {
+            errorMsg.classList.remove('hidden');
+            errorMsg.querySelector('span').textContent = msg;
+        }
+
+        function readFileAsArrayBuffer(file) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = () => resolve(reader.result);
+                reader.onerror = reject;
+                reader.readAsArrayBuffer(file);
+            });
+        }
+
+        // wav encoding helper functions
+        function bufferToWave(abuffer, len) {
+            let numOfChan = abuffer.numberOfChannels;
+            let length = len * numOfChan * 2 + 44;
+            let buffer = new ArrayBuffer(length);
+            let view = new DataView(buffer);
+            let channels = [];
+            let i;
+            let sample;
+            let offset = 0;
+            let pos = 0;
+
+            // write wave header
+            setUint32(0x46464952); // "RIFF"
+            setUint32(length - 8); // file length - 8
+            setUint32(0x45564157); // "WAVE"
+
+            setUint32(0x20746d66); // "fmt " chunk
+            setUint32(16); // length = 16
+            setUint16(1); // pcm (uncompressed)
+            setUint16(numOfChan);
+            setUint32(abuffer.sampleRate);
+            setUint32(abuffer.sampleRate * 2 * numOfChan); // avg. bytes/sec
+            setUint16(numOfChan * 2); // block-align
+            setUint16(16); // 16-bit (hardcoded in this encoder)
+
+            setUint32(0x61746164); // "data" - chunk
+            setUint32(length - pos - 4); // chunk length
+
+            // write interleaved data
+            for (i = 0; i < abuffer.numberOfChannels; i++)
+                channels.push(abuffer.getChannelData(i));
+
+            while (pos < len) {
+                for (i = 0; i < numOfChan; i++) {
+                    // interleave channels
+                    sample = Math.max(-1, Math.min(1, channels[i][pos])); // clamp
+                    sample = (0.5 + sample < 0 ? sample * 32768 : sample * 32767) | 0; // scale to 16-bit integer
+                    view.setInt16(offset, sample, true); // write 16-bit sample
+                    offset += 2;
+                }
+                pos++;
+            }
+
+            // helper for writing header
+            function setUint16(data) {
+                view.setUint16(offset, data, true);
+                offset += 2;
+            }
+
+            function setUint32(data) {
+                view.setUint32(offset, data, true);
+                offset += 4;
+            }
+
+            return new Blob([buffer], { type: "audio/wav" });
+        }
+    </script>
+</body>
+</html>
